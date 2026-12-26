@@ -1,0 +1,6 @@
+# Shell 脚本必须保持 LF：设备上的 bash 遇到 CRLF 会报语法错误
+*.sh text eol=lf
+*.py text eol=lf
+*.sha256 text eol=lf
+*.zip binary
+native/docker/tests/fixtures/** text eol=lf

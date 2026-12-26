@@ -1,0 +1,3 @@
+# fake device_info.txt (normally from the PortMaster bundle)
+DEVICE_ARCH="aarch64"
+CFW_NAME="spruce"

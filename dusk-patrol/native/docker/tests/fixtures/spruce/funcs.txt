@@ -1,0 +1,1 @@
+# fake funcs.txt (normally from the PortMaster bundle)

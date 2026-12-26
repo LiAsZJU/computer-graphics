@@ -1,0 +1,9 @@
+_site/
+.DS_Store
+native/build/
+/output/
+/output-alt-sdl/
+/log.txt
+/port/output/
+/port/output-alt-sdl/
+/port/log.txt
