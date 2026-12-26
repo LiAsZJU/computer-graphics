@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dusk Patrol · 劳特布龙嫩</title>
+<link rel="stylesheet" href="scene.css">
+</head>
+<body>
+<canvas aria-label="拖动环绕 F-22，滚轮缩放，双击复位"></canvas>
+<div class="shade"></div>
+<header>
+  <div class="brand"><svg viewBox="0 0 38 28"><path d="M0 22 19 1l19 21-19-11zM9 25l10-10 10 10-10-5z"/></svg>DUSK PATROL</div>
+  <div class="tools">
+    <output id="fps" title="最近一次连续渲染的帧率"></output>
+    <button id="fly" title="切换飞行模式 (Enter)">开始飞行</button>
+    <button id="full" title="全屏" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+  </div>
+</header>
+<footer id="preview">
+  <section>
+    <div class="place"><i></i> LAUTERBRUNNEN <span>/</span> CH</div>
+    <strong>F-22 <b>Raptor</b></strong>
+  </section>
+  <nav aria-label="相机视角">
+    <button data-view="0" class="on">斜视</button>
+    <button data-view="1">机尾</button>
+    <button data-view="2">侧视</button>
+    <button data-view="3">俯视</button>
+    <em></em>
+    <button id="spin" title="自动环绕" aria-label="自动环绕" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M8 16c-4-.6-6-2.3-6-4.5C2 8.5 6.5 6 12 6s10 2.5 10 5.5c0 2.7-4 5-9 5M16 13l-3.5 3.5L16 20"/></svg></button>
+    <button id="home" title="复位 (R)" aria-label="复位"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 2.3 7"/></svg></button>
+  </nav>
+  <div class="help">拖动旋转 · 滚轮缩放<br><a href="credits.html" target="_blank" rel="noopener">©swisstopo · 素材来源 ↗</a></div>
+</footer>
+<div id="hud" hidden>
+  <div id="readings">
+    <span>空速 <b id="speed"></b> KT</span><span>航向 <b id="heading"></b>°</span>
+    <span>海拔 <b id="alt"></b> M</span><span>离地 <b id="agl"></b> M</span>
+  </div>
+  <div id="notice"></div>
+  <footer>
+    <div class="help">方向键 / WASD / 拖动操纵<br>Shift 加力 · R 桶滚 · 空格切换视角</div>
+    <nav aria-label="飞行控制">
+      <button data-cam="0">追尾</button><button data-cam="1">座舱</button><button data-cam="2">俯视</button>
+      <em></em>
+      <button id="boost" title="按住加力 (Shift)">加力</button>
+      <button id="roll" title="桶滚 (R)">桶滚</button>
+      <button id="pause" title="暂停或继续 (P)">暂停</button>
+    </nav>
+    <div class="help">P 暂停 · Enter 返回预览<br><a href="credits.html" target="_blank" rel="noopener">©swisstopo · 素材来源 ↗</a></div>
+  </footer>
+</div>
+<div id="loading" role="status">正在加载阿尔卑斯山谷…</div>
+<script type="module" src="bundle.js"></script>
+</body>
+</html>

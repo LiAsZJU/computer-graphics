@@ -1,0 +1,39 @@
+*{box-sizing:border-box}body{margin:0;background:#131b23;color:#fff;font:14px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;overflow:hidden;user-select:none}canvas,.shade,#loading{position:absolute;inset:0;width:100%;height:100%}canvas{cursor:grab;touch-action:none}canvas:active{cursor:grabbing}.shade{pointer-events:none;background:linear-gradient(#08101d45,transparent 17%,transparent 73%,#08111ee0)}
+header,footer,.tools,nav,.brand,.place,button{display:flex;align-items:center}
+header,footer{position:absolute;left:3%;right:3%;justify-content:space-between;pointer-events:none;text-shadow:0 1px 6px #14203460}header{top:4%}footer{bottom:5%;align-items:end}button,a,nav{pointer-events:auto}.brand{font-size:15px;letter-spacing:.19em;font-weight:760;gap:11px}.brand svg{width:33px;fill:#ffac60;filter:drop-shadow(0 2px 4px #783a1a33)}.tools{gap:16px}output,.place{font:12px ui-monospace,monospace;letter-spacing:.105em}
+button{font:inherit;background:none;color:#eceff2;border:0;cursor:pointer;justify-content:center;border-radius:6px;padding:0 15px;height:36px;transition:background .15s}button:hover{background:#ffffff24}button.on{background:#ffffff29;color:#fff}button[aria-pressed=true]{color:#ffbd79;background:#ffaf551a}button svg{fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round;width:20px;height:20px}button[id]{padding:0;width:38px}#full,nav{background:#0c142282;border:1px solid #ffffff38;backdrop-filter:blur(14px)}nav{padding:5px;gap:2px;border-radius:10px;position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}em{width:1px;height:18px;background:#ffffff42;margin:0 4px}
+.place{gap:9px;margin-bottom:7px;font-size:11px}.place span{opacity:.45}i{background:linear-gradient(white,white) center/8px 2px no-repeat,linear-gradient(white,white) center/2px 8px no-repeat,#d44240;width:13px;height:13px}strong{font-size:clamp(23px,2.5vw,36px);letter-spacing:-.035em;line-height:1.04}b{font-weight:400}.help{text-align:right;font-size:12px;color:#fffd;line-height:1.8}a{color:#ffffffb8;font-size:11px;text-decoration:none}a:hover{text-decoration:underline}#loading{display:grid;place-items:center;background:#161f2a;color:#eee;letter-spacing:.1em;z-index:2}#loading[hidden]{display:none}
+@media(max-width:820px){footer{bottom:20px}section,.help{margin-bottom:65px}.brand{font-size:12px}button{font-size:13px;padding:0 10px}.place{font-size:10px;gap:5px}.help{font-size:11px}nav{max-width:100%}}
+@media(max-height:430px){section,.help{margin:0}.help{font-size:0}.place{display:none}strong{font-size:16px}footer{bottom:10px}nav{padding:2px}button{padding:0 8px;height:30px}}
+
+[hidden]{display:none!important}
+#fly{width:auto;padding:0 16px;background:#ffb66d;color:#21222b;font-weight:650;text-shadow:none}
+#fly:hover{background:#ffcd95}
+.flying #fly{color:white;background:#0c14229c;border:1px solid #ffffff38}
+.flying canvas{cursor:crosshair}
+#hud{pointer-events:none;position:absolute;inset:0;text-shadow:0 1px 5px #08132190}
+#readings,#notice{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center}
+#readings{top:4%;height:38px;gap:20px;color:#e3eaf2;font:12px ui-monospace,monospace;padding:0 16px;border-radius:8px;background:#0c14228c;border:1px solid #ffffff36}
+#readings b{color:white;font-size:15px;font-variant-numeric:tabular-nums}
+#notice{top:15%;color:#ffc47b;font-weight:600;letter-spacing:.1em;background:#111925b3;border-radius:6px;padding:6px 13px}
+#notice:empty{display:none}
+#hud button{width:auto;padding:0 12px;touch-action:none}
+#hud .help:first-child{text-align:left}
+#hud .help{margin:0}
+@media(max-width:1030px){
+  #readings{top:calc(4% + 52px)}
+  #notice{top:calc(4% + 102px)}
+  #hud footer{bottom:18px;justify-content:center}
+  #hud .help:first-child{text-align:center;margin-bottom:60px}
+  #hud .help:last-child{display:none}
+}
+@media(max-width:550px){
+  .tools{gap:7px}
+  #fly{padding:0 10px}
+  #readings{gap:10px;padding:0 9px;font-size:10px}
+  #readings b{font-size:12px}
+  #hud button{padding:0 clamp(5px,2vw,10px)}
+  #hud nav{gap:0}
+}
+@media(max-width:390px){#fps{display:none}#readings{gap:5px;padding:0 4px}}
+@media(max-height:490px){#hud .help{display:none}#readings{height:30px;top:53px}#notice{top:88px}}

@@ -4,38 +4,16 @@
 「单个 HTML 文件构建的像素艺术喷气机游戏」的独立复刻。
 
 原视频展示的是 GPT‑6.2 Astra 在 36 分钟内用 5.31 美元生成的 demo：一个可驾驶的像素风喷气机，
-可以开加力、桶滚、切换到驾驶舱视角并发射导弹。本项目从视频抽帧反推出规格，用**单个自包含
-HTML 文件**重新实现，全部美术、地形、音效均为运行时程序化生成，没有外部资源。
+可以开加力、桶滚、切换到驾驶舱视角并发射导弹。页面使用 Preact，游戏逻辑和渲染保持独立。构建后所有代码、样式和资源都内嵌在一个 HTML 文件中。
 
-```
-dusk-patrol/
-├─ index.html            ← 游戏本体（单文件，双击即可运行）
-├─ README.md
-├─ VISUAL-AUDIT.md       ← 视觉诊断与美术改造记录（每轮改了什么、为什么、证据在哪）
-├─ tools/                 ← 视觉回归工具（不参与运行时）
-├─ preview-chase.png     ← 追尾视角（加力状态）
-├─ preview-cockpit.png   ← 驾驶舱视角
-├─ preview-overhead.png  ← 俯视视角
-├─ art/                  ← 概念美术：战斗机三视图（成图 + 生成请求 JSON）
-├─ snapshots/            ← index.html 的历史快照（每轮改动前的备份，用于回溯）
-└─ reference/            ← 反推规格与视觉诊断用的原始素材
-   ├─ douyin-7709262191299452371.mp4   （原视频）
-   ├─ contact-sheet.png                （29 帧缩略图总览）
-   ├─ frames/                          （逐帧 PNG + HUD/座舱裁切图，35 张）
-   ├─ crops/                           （从帧里切出的 HUD / 座舱 / 俯视裁切图）
-   ├─ original/                        （原 demo 的高清素材：设定三视图 + 背景板 + 4 张截图）
-   ├─ generated/                       （AI 生成的视觉参考图与精灵底稿）
-   ├─ compare/                         （等比例并排对照图：设定图 ↔ 游戏内精灵）
-   ├─ tmp/                             （从设定图切出的三视图，供生成与取色用）
-   ├─ acceptance/                      （验收截图）
-   ├─ regression/                      （视觉回归：baseline / current / diff）
-   ├─ visual-audit/                    （视觉诊断的证据图与对照图）
-   ├─ veg-transition/                  （植被过渡实验各轮对比图）
-   ├─ mountain-rework/、mountain-style/ （山脉改造与风格对照）
-   ├─ scrub-rework/                    （远景条带改造前后）
-   ├─ user-report-025240/              （用户反馈截图）
-   └─ tools/                           （抽帧 / 取色 / 静态检查 / 打包脚本）
-```
+| 路径 | 用途 |
+| --- | --- |
+| `src/main.jsx`、`src/style.css` | Preact 组件、键鼠输入、页面样式 |
+| `src/game.js` | 游戏循环、飞行、武器、座舱和 Canvas 2D 回退 |
+| `src/renderer.js`、`src/world.js` | WebGL2 渲染与世界生成 |
+| `src/math.js`、`src/palette.js`、`src/sprites.js`、`src/audio.js` | 数学函数、配色、精灵与音效 |
+| `build.mjs` | 使用 esbuild 打包 |
+| `demo/index.html` | 可直接运行的构建产物 |
 
 ![追尾视角](preview-chase.png)
 
@@ -43,30 +21,31 @@ dusk-patrol/
 
 ![俯视视角](preview-overhead.png)
 
-## 运行
+## 运行与开发
+
+双击 `demo/index.html` 即可离线运行。修改源码后，在仓库根目录执行以下命令重新生成页面。
 
 ```bash
-# 方式一：直接双击 index.html（无依赖、无构建、无网络请求）
-# 方式二：本地静态服务器
-cd projects/dusk-patrol
-python -m http.server 8731
-# 打开 http://127.0.0.1:8731/index.html
+npm ci
+npm run build
 ```
 
-首次进入会在 CPU 生成 1024×1024 的世界贴图与高度场。3D 视角使用手写 WebGL2，座舱、HUD 与俯视地图继续使用 Canvas 2D；WebGL2 不可用时保留原 2.5D 回退路径。
+如需通过 HTTP 访问，在仓库根目录运行 `python3 -m http.server 8731 --bind 127.0.0.1 --directory demo`，打开 <http://127.0.0.1:8731/>。
+
+首次进入时，CPU 生成 1024×1024 的世界贴图与高度场。三个视角共用 WebGL2 场景，座舱和飞行标记由 Canvas 2D 绘制。WebGL2 不可用时自动切换到 Canvas 2D。
 
 ## 操作
 
 | 操作 | 效果 |
 | --- | --- |
-| 移动鼠标 | 操纵（水平偏转 / 垂直俯仰） |
-| 按住左键 | 加力燃烧器（速度 430 → 760 KT，机尾双喷焰） |
+| 方向键 / 移动鼠标 | 操纵（水平偏转 / 垂直俯仰） |
+| 按住 Shift / 左键 | 加力燃烧器（速度 430 → 760 KT，机尾双喷焰） |
 | 左键快速点击（< 240 ms） | 桶滚 |
 | `Space` | 切换视角：01 OVERHEAD → 02 CHASE → 03 COCKPIT |
 | `F` / 右键 | 发射导弹（共 4 发，命中框内目标自动锁定追踪） |
 | `R` / 双击 | 桶滚（显式触发） |
 | 右下角 `SOUND OFF` | 开关引擎与音效 |
-| 右下角 `EXIT FULLSCREEN` | 全屏 |
+| 右下角 `ENTER FULLSCREEN` | 切换全屏 |
 
 ## 为什么第一版和参考图差很多
 
@@ -524,8 +503,8 @@ Canvas 2D 回退；报告与截图写入 `reference/regression/fallback/`。
 
 ## 项目长期开发约束
 
-1. 不引入 Three.js、Pixi 或其他第三方渲染引擎；允许在单文件内手写 WebGL2，Canvas 2D 负责 HUD、座舱与回退。
-2. 最终交付始终是**单个 `index.html`**，不引入运行时依赖、外部资源或构建步骤。
+1. 不引入 Three.js、Pixi 或其他第三方渲染引擎；使用手写 WebGL2，Canvas 2D 负责 HUD、座舱与回退。
+2. 最终交付始终是**单个 `index.html`**，内嵌 Preact，运行时无需额外安装或网络请求。
 3. Python / OpenCV 只用于离线美术处理，产物（调色板索引精灵、参考板）内嵌进 HTML。
 4. 地形、云层、水面动画必须与现有相机状态和世界坐标一致，不能退化成屏幕空间贴图。
 5. 优化不得牺牲像素风格、离线可运行能力或当前帧率。

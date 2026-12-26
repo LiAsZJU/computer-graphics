@@ -1,0 +1,16 @@
+{
+  "name": "dusk-patrol",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "preview": "esbuild preview/main.js --bundle --outfile=preview/bundle.js --servedir=preview --serve=127.0.0.1:8733"
+  },
+  "dependencies": {
+    "preact": "10.29.8",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}
