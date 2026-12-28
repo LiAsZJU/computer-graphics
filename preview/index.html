@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Dusk Patrol · 劳特布龙嫩</title>
+<title>天际线 SKYLINE · 马特洪峰</title>
 <link rel="stylesheet" href="scene.css">
 </head>
 <body>
 <canvas aria-label="拖动环绕 F-22，滚轮缩放，双击复位"></canvas>
 <div class="shade"></div>
 <header>
-  <div class="brand"><svg viewBox="0 0 38 28"><path d="M0 22 19 1l19 21-19-11zM9 25l10-10 10 10-10-5z"/></svg>DUSK PATROL</div>
+  <div class="brand"><svg viewBox="0 0 38 28"><path d="M0 22 19 1l19 21-19-11zM9 25l10-10 10 10-10-5z"/></svg>SKYLINE</div>
   <div class="tools">
     <output id="fps" title="最近一次连续渲染的帧率"></output>
     <button id="fly" title="切换飞行模式 (Enter)">开始飞行</button>
@@ -19,7 +19,11 @@
 </header>
 <footer id="preview">
   <section>
-    <div class="place"><i></i> LAUTERBRUNNEN <span>/</span> CH</div>
+    <div class="place"><i></i><select id="map" aria-label="切换飞行地图">
+      <option value="matterhorn">MATTERHORN / CH · IT</option>
+      <option value="placemoulin">PLACE MOULIN / IT</option>
+      <option value="lauterbrunnen">LAUTERBRUNNEN / CH</option>
+    </select></div>
     <strong>F-22 <b>Raptor</b></strong>
   </section>
   <nav aria-label="相机视角">

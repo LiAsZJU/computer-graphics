@@ -1,5 +1,4 @@
-import { beginRoll } from '../src/flight.js';
-import { advance, burners, follow, launch } from './flight.js';
+import { advance, beginRoll, burners, follow, launch, controlSurfaces } from './flight.js';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -8,6 +7,17 @@ import { landscape, forest } from './terrain.js';
 
 const $ = selector => document.querySelector(selector);
 async function preview() {
+  const map = new URLSearchParams(location.search).get('map');
+  const lakeside = map === 'placemoulin';
+  const matterhorn = map !== 'lauterbrunnen';
+  $('#map').value = lakeside ? 'placemoulin' : matterhorn ? 'matterhorn' : 'lauterbrunnen';
+  $('#map').onchange = e => {
+    location.href = e.target.value === 'matterhorn' ? location.pathname : '?map=' + e.target.value;
+  };
+  const title = lakeside ? '普拉斯穆兰湖' : matterhorn ? '马特洪峰' : '劳特布龙嫩';
+  document.title = '天际线 SKYLINE · ' + title;
+  $('#loading').textContent = '正在加载' + title + '…';
+  const terrain = matterhorn ? 'assets/matterhorn/' : 'assets/';
   const canvas = $('canvas');
   const renderer = new T.WebGLRenderer({ canvas, antialias:true });
   renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -21,28 +31,34 @@ async function preview() {
   controls.minDistance = 12;
   controls.maxDistance = 115;
   controls.autoRotateSpeed = 1.3;
-  controls.target.set(120, 2690, -510);
+  if (lakeside) controls.target.set(-12620, 2170, 9060);
+  else if (matterhorn) controls.target.set(2740, 3880, -2150);
+  else controls.target.set(120, 2690, -510);
+  const previewYaw = lakeside ? -.32 : matterhorn ? -1.78 : -1.10;
   const texture = new T.TextureLoader();
   const [height, valley, light, rock, sky, model, cliff, meadow, relief, valleyDetail,
-    trees, spruce, groves] = await Promise.all([
-    fetch('assets/alps.bin').then(r => r.arrayBuffer()),
-    texture.loadAsync('assets/valley.webp'), texture.loadAsync('assets/light.webp'),
+    trees, spruce, groves, region] = await Promise.all([
+    fetch(terrain + 'alps.bin').then(r => r.arrayBuffer()),
+    texture.loadAsync(terrain + 'valley.webp'), texture.loadAsync(terrain + 'light.webp'),
     texture.loadAsync('assets/rock.jpg'), new HDRLoader().loadAsync('assets/noon.hdr'),
     new GLTFLoader().loadAsync('assets/f22a.glb'),
-    texture.loadAsync('assets/marble_cliff_03.jpg'), texture.loadAsync('assets/aerial_grass_rock.jpg'),
-    texture.loadAsync('assets/relief.webp'), texture.loadAsync('assets/valley-detail.webp'),
-    fetch('assets/forest.bin').then(r => r.arrayBuffer()),
-    texture.loadAsync('assets/spruce.webp'), texture.loadAsync('assets/groves.webp')
+    texture.loadAsync('assets/marble_cliff_03.jpg'),
+    texture.loadAsync(matterhorn ? terrain + 'scree.webp' : 'assets/aerial_grass_rock.jpg'),
+    texture.loadAsync(terrain + 'relief.webp'), texture.loadAsync(terrain + 'valley-detail.webp'),
+    !matterhorn && fetch('assets/forest.bin').then(r => r.arrayBuffer()),
+    texture.loadAsync('assets/spruce.webp'),
+    texture.loadAsync(matterhorn ? terrain + 'cover.webp' : 'assets/groves.webp'),
+    matterhorn && texture.loadAsync(terrain + 'region.webp')
   ]);
   valleyDetail.anisotropy = 4;
-  const { elevation, positionSun, updateDetail } = landscape(scene, new Uint16Array(height),
-    { aerial: valley, light, rock, sky, cliff, meadow, relief, valleyDetail, groves }, controls.target);
+  const { elevation, positionSun, updateDetail, treeShade } = landscape(scene, new Uint16Array(height),
+    { aerial: valley, light, rock, sky, cliff, meadow, relief, valleyDetail, groves, region }, controls.target);
   // Capture the valley before adding the aircraft, once for all viewing angles.
   const reflections = new T.PMREMGenerator(renderer);
   scene.environment = reflections.fromScene(scene, 0, 1, camera.far, {position: controls.target}).texture;
   scene.environmentIntensity = 1.12;
   reflections.dispose();
-  forest(scene, new Uint16Array(trees), spruce, light);
+  const updateForest = forest(scene, trees && new Uint16Array(trees), spruce, light, groves, elevation, treeShade);
   const jet = model.scene;
   // The panel atlas packs seam depth, roughness and metalness into RGB.
   const paint = jet.getObjectByName('F-22A').material;
@@ -78,7 +94,7 @@ async function preview() {
     if (part.material.transparent) part.material.depthWrite = false;
   });
   jet.position.copy(controls.target);
-  jet.rotation.set(0, -1.10, .30, 'YXZ');
+  jet.rotation.set(0, previewYaw, .30, 'YXZ');
   scene.add(jet);
   // The shadow is static in preview and follows the jet in flight.
   renderer.shadowMap.enabled = true;
@@ -103,7 +119,8 @@ async function preview() {
     const seconds = Math.min(dt/1000,.05);
     if (plane) fly(seconds, now);
     else if (controls.update(seconds) || controls.autoRotate) schedule();
-    updateDetail(camera.position);
+    updateDetail(camera.position, now * .001);
+    updateForest?.(camera.position);
     renderer.render(scene, camera);
   }
   function resize(){
@@ -128,6 +145,8 @@ async function preview() {
     controls.enableDamping = false;
     controls.update();
     const offset = [new T.Vector3(6.4,4.4,-21.5),new T.Vector3(0,2.3,21.8),new T.Vector3(-25.5,-5.9,0),new T.Vector3(0,40,.01)][i];
+    if (lakeside && !i) offset.set(-19.7,6.7,15.7);
+    else if (matterhorn && !i) offset.set(18.4,1.65,-13.3);
     if (i) offset.applyAxisAngle(new T.Vector3(0,1,0),jet.rotation.y);
     camera.position.copy(controls.target).add(offset);
     controls.update();
@@ -142,7 +161,8 @@ async function preview() {
   $('#spin').onclick=()=>{select(-1);spin(!controls.autoRotate);};
   $('#full').onclick=()=>document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
   window.addEventListener('resize',resize);
-  const flames = burners(jet);
+  const updateBurners = burners(jet);
+  const updateSurfaces = controlSurfaces(jet);
   const keys = new Set();
   const cams = document.querySelectorAll('[data-cam]');
   let plane, stick, thrust = false, hudTime = 0;
@@ -155,7 +175,7 @@ async function preview() {
   function toggleFlight() {
     clearInput();
     spin(false);
-    plane = plane ? null : launch();
+    plane = plane ? null : launch(matterhorn, lakeside);
     controls.enabled = !plane;
     document.body.classList.toggle('flying', !!plane);
     $('#preview').hidden = !!plane;
@@ -168,9 +188,10 @@ async function preview() {
       $('#pause').textContent = '暂停';
       changeCamera(0);
     } else {
-      flames.visible = false;
+      updateSurfaces();
+      updateBurners(null, 0);
       jet.position.copy(controls.target);
-      jet.rotation.set(0, -1.10, .30, 'YXZ');
+      jet.rotation.set(0, previewYaw, .30, 'YXZ');
       positionSun(jet.position);
       renderer.shadowMap.needsUpdate = true;
       view(0);
@@ -199,20 +220,20 @@ async function preview() {
       const y = down('ArrowDown','KeyS') - down('ArrowUp','KeyW');
       advance(plane, dt, x || stick?.x || 0, y || stick?.y || 0,
         thrust || down('ShiftLeft','ShiftRight') || (stick?.mouse && now-stick.start > 240), elevation);
+      updateSurfaces(plane);
       schedule();
     }
     follow(plane, jet, camera);
     positionSun(jet.position);
     renderer.shadowMap.needsUpdate = true;
-    flames.visible = plane.boost > .06;
-    flames.scale.z = 6 * plane.boost;
+    updateBurners(plane, plane.paused ? 0 : dt);
     if (now >= hudTime) {
       hudTime = now + 80;
       $('#speed').textContent = Math.round(plane.kts);
       $('#heading').textContent = String(plane.heading).padStart(3,'0');
       $('#alt').textContent = Math.round(plane.alt);
       $('#agl').textContent = Math.round(plane.agl);
-      $('#boost').classList.toggle('on', flames.visible);
+      $('#boost').classList.toggle('on', plane.boost > .06);
       $('#notice').textContent = plane.paused ? '飞行暂停' : plane.returning ? '接近边界 · 自动回转'
         : plane.assist ? '地形避让' : plane.boost > .5 ? '加力开启' : '';
     }
