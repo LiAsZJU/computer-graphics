@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SKYLINE · 飞行动作手册</title>
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <g id="tail">
+      <path d="M-46 0 -17 -3 -23 -18 -18 -17 -8 -6 Q0 -13 8 -6 L18 -17 23 -18 17 -3 46 0 46 3 13 4 Q0 10 -13 4 L-46 3Z" fill="#193b54"/>
+      <circle cx="-6" cy="0" r="4" fill="#e68b38"/><circle cx="6" cy="0" r="4" fill="#e68b38"/>
+      <path d="M0 -15 V-43 M-7 -35 L0 -43 7 -35" stroke="#007974" stroke-width="4" stroke-linejoin="round" fill="none"/>
+    </g>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10 2 5Z" fill="#007974"/>
+    </marker>
+  </defs>
+</svg>
+<main>
+  <section id="controls">
+    <header><b>SKYLINE</b> <a href="#moves">查看机动图解 ↓</a><span>01 / 02</span></header>
+    <h1>飞行动作手册</h1>
+    <p class="lead">第一次练习，选马特洪峰的「自由飞行」。进入后飞机立即前进，先保持巡航，不按加力。每练一个动作前按 <kbd>R</kbd> 回到同一起点。</p>
+    <h2>拉杆时，机头往哪边走？</h2>
+    <p>看右侧仪表的青色箭头。按 <kbd>↑</kbd> 时，机头朝座舱上方转。先单独按 <kbd>E</kbd> 再松开，试试同一个拉杆动作在四种姿态下的区别。</p>
+    <div class="poses">
+      <figure><svg viewBox="-56 -50 112 100"><use href="#tail"/></svg><figcaption>正飞 · 向上<small>起始姿态</small></figcaption></figure>
+      <figure><svg viewBox="-56 -50 112 100"><use href="#tail" transform="rotate(90)"/></svg><figcaption>右侧飞 · 向右<small>E 约 0.6 秒</small></figcaption></figure>
+      <figure><svg viewBox="-56 -50 112 100"><use href="#tail" transform="rotate(180)"/></svg><figcaption>倒飞 · 向下<small>E 约 1.2 秒</small></figcaption></figure>
+      <figure><svg viewBox="-56 -50 112 100"><use href="#tail" transform="rotate(270)"/></svg><figcaption>左侧飞 · 向左<small>Q 约 0.6 秒</small></figcaption></figure>
+    </div>
+    <h2>按键速查</h2>
+    <dl>
+      <dt>↑ ↓　或 W S</dt><dd>拉杆 / 推杆。推杆朝机腹方向转，与箭头相反。</dd>
+      <dt>← →　或 A D</dt><dd>左转 / 右转。按住会侧倾，松开后转弯带来的倾斜逐渐消退。</dd>
+      <dt>Q　E</dt><dd>左滚 / 右滚。松开保持手动滚出的角度。接近整 90° 时有轻微辅助。</dd>
+      <dt>F</dt><dd>沿当前航向改平。飞机仍会前进，贴地时要留出拉起空间。</dd>
+      <dt>Shift　B</dt><dd>按住加力 / 减速，同时按时减速优先。看左侧空速和变化率。</dd>
+      <dt>空格</dt><dd>追尾 → 座舱 → 航迹。航迹显示最近 10 秒，橙圈标出当前位置。</dd>
+      <dt>P　R　Esc</dt><dd>暂停或继续 / 从头重飞 / 返回预览。自由飞行中 Enter 也可返回。</dd>
+    </dl>
+    <p>鼠标或触屏可拖动操纵，屏幕下方有滚转、改平、减速和加力按钮。在航迹视角拖动只旋转相机。飞行中点右上角「?」可暂停查阅手册，回到原标签页按 P 继续。</p>
+    <aside><b>看离地高度，不只看海拔。</b> 山谷会突然收窄，地形预警不会代替你拉杆。自由飞行触地或越界后按 R 重飞。想看刚才的轨迹，先按空格切到航迹视角。</aside>
+  </section>
+  <section id="moves">
+    <header><b>SKYLINE</b> <a href="#controls">返回按键速查 ↑</a><span>02 / 02</span></header>
+    <h1>机动图解</h1>
+    <p class="lead">从水平正飞、约 428 节开始。橙点表示起点，箭头表示飞行方向。图为航迹示意，时长只供参考。加力后转弯半径增大，按姿态和地平线判断松手时机。</p>
+    <div class="maneuver">
+      <svg viewBox="0 0 150 80" aria-hidden="true"><path class="hint" d="M12 40 H133"/><path d="M12 40 C31 40 38 10 56 10 S82 70 100 70 S121 40 137 40"/><circle cx="12" cy="40" r="4"/></svg>
+      <div><h2>急转与连续换向 <small>俯视</small></h2><p>按住 →，再加 ↑ 收紧右弯。练连续换向时，单独交替按 ← 和 →，每侧约 0.8 秒。看机翼交替压低，航迹连续弯曲。</p></div>
+    </div>
+    <div class="maneuver">
+      <svg viewBox="0 0 150 80" aria-hidden="true"><path class="hint" d="M76 12 C97 12 96 68 76 68 S55 12 76 12"/><path d="M12 40 H137"/><circle cx="12" cy="40" r="4"/></svg>
+      <div><h2>横滚 <small>只滚转</small></h2><p>单独按住 E 约 2.4 秒，机翼转满一圈时松开。机身旋转，机头方向基本不变，航迹仍是一条直线。换 Q 可反向滚转。</p></div>
+    </div>
+    <div class="maneuver">
+      <svg viewBox="0 0 150 80" aria-hidden="true"><path class="hint" d="M12 56 L138 30"/><path d="M12 56 C36 56 77 10 52 10 C18 10 50 72 86 69 S127 30 137 30"/><circle cx="12" cy="56" r="4"/></svg>
+      <div><h2>桶滚 <small>滚转同时拉杆</small></h2><p>同时按住 ↑ 和 E 约 2.2 秒，接近正飞时一起松开。机头也会绕行。按 P 暂停，切到航迹视角拖动观察，能看到螺旋形曲线。</p></div>
+    </div>
+    <div class="maneuver">
+      <svg viewBox="0 0 150 80" aria-hidden="true"><path d="M12 64 H77 C115 64 115 8 77 8 C39 8 39 70 77 70 H137"/><circle cx="12" cy="64" r="4"/></svg>
+      <div><h2>筋斗 <small>侧视</small></h2><p>持续按 ↑ 约 5 秒。经过竖直、倒飞和俯冲，机头重新指向原航向并接近水平时松开。出口可能比起点低，留意离地高度。</p></div>
+    </div>
+    <div class="maneuver">
+      <svg viewBox="0 0 150 80" aria-hidden="true"><path d="M12 12 H90 A28 28 0 0 1 90 68 H23"/><circle cx="12" cy="12" r="4"/></svg>
+      <div><h2>破 S <small>先滚后拉 · 向下折返</small></h2><p>确认下方有足够空间。按 E 约 1.2 秒，松开等倒飞稳定，再按 ↑ 约 2.5 秒。以更低的高度、相反的航向正飞退出。</p></div>
+    </div>
+    <div class="maneuver">
+      <svg viewBox="0 0 150 80" aria-hidden="true"><path d="M12 68 H90 A28 28 0 0 0 90 12 H23"/><circle cx="12" cy="68" r="4"/></svg>
+      <div><h2>英麦曼 <small>先拉后滚 · 向上折返</small></h2><p>先按 ↑ 约 2.5 秒，机头在反向接近水平时松开，此时处于倒飞。再按 E 约 1.2 秒滚回正飞。出口比起点高。</p></div>
+    </div>
+    <div class="maneuver">
+      <svg viewBox="0 0 150 80" aria-hidden="true"><path d="M12 66 C41 66 83 5 112 10 C146 16 95 46 42 51"/><circle cx="12" cy="66" r="4"/></svg>
+      <div><h2>翼翻折返 <small>斜视 · 右转示例</small></h2><p>↑ 约 0.8 秒爬升，松开后 E 约 0.6 秒。稳住后 ↑ 约 2.5 秒绕过顶点，松开后 Q 约 0.6 秒，最后 ↑ 约 0.8 秒收住俯冲。左转时交换 Q 和 E。</p></div>
+    </div>
+    <aside><b>带到「雪脊回旋」里练。</b> 预览页选择赛道，按 Enter 起飞。先把白点送进虚线圈。第 4 至 7 环可依次练侧飞、倒飞、侧飞、正飞。紫环要求从上一环起净滚转至少 355°。姿态只影响加分，漏环或触地会罚时并自动重试。</aside>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,91 @@
+.flying :is(.brand,#fps) {display:none}
+.flying header {top:3%;justify-content:flex-end;z-index:1}
+.flying .tools,.flight-top,.flight-keys {gap:6px}
+.flying .shade {background:linear-gradient(#04162bb8,transparent 25%,transparent 70%,#04162be0)}
+#instruments {--ice:#76ffea;position:absolute;inset:0;text-shadow:0 1px 4px #001124,0 0 12px #00112488}
+.flying #readings {z-index:1}
+#instruments::before {content:"";position:absolute;inset:0;background:radial-gradient(ellipse,transparent 38%,#010916 85%);opacity:var(--strain,0)}
+#flightTrend {display:none}
+.flying #flightTrend {display:block;height:16px;font:700 12px ui-monospace,monospace;color:#85ffeb}
+.flying #flightTrend.slower {color:#ffbe7a}
+#instruments button {
+  background:#081c32bf;border:1px solid #ffffff50;height:36px;white-space:nowrap;
+  font-size:13px;font-weight:600
+}
+#instruments button:hover {background:#194562}
+#instruments button.active {color:#051b30;background:var(--ice)}
+.flight-top,.flight-keys {display:flex;align-items:center;justify-content:center}
+.flight-top {position:absolute;top:3%;left:3%}
+#flightMode {color:var(--ice);font-size:17px;font-weight:700;letter-spacing:.08em;margin-right:10px}
+#flightCamera {position:absolute;bottom:4%;right:3%}
+.flight-bottom,#flightState {position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center}
+.flight-bottom {bottom:4%}
+.flight-tips {margin-bottom:12px;font-weight:600;font-size:13px}
+#flightState {top:11%;font-weight:700;background:#0b2039bf;color:var(--ice);padding:6px 14px;border-radius:5px}
+#flightState.danger {background:#871e20da;color:white}
+#flightState:empty {display:none}
+#flightMarker {position:absolute;width:23px;height:23px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #ffbb66;box-shadow:0 0 4px #532002}
+#flightGauge,.flying #readings {top:50%;transform:translateY(-50%);font-weight:bold;text-shadow:0 1px 4px #001124,0 0 10px #001124}
+.flying #readings {left:3%;height:auto;background:none;border:none;flex-direction:column;align-items:flex-start;gap:7px;padding:0}
+.flying #speed {font:italic 800 30px Arial}
+#flightGauge {position:absolute;right:3%;text-align:center;font-size:17px}
+#flightGauge svg {width:102px;color:var(--ice);filter:drop-shadow(0 1px 3px #03162a)}
+#flightGauge small {font:12px ui-monospace,monospace;color:#effaff}
+@media(max-width:720px),(max-height:480px) {
+  .flying #full {display:none}
+  #instruments button,.flying #fly {height:31px;font-size:12px;padding:0 8px}
+  #flightMode {font-size:13px;margin-right:3px}
+  #flightGauge {font-size:13px}
+  #flightGauge svg {width:66px}
+  .flying #readings {font-size:10px;gap:4px}
+  .flying #readings span:nth-child(2),.flying #readings span:nth-child(3) {display:none}
+  .flying #speed {font-size:21px}
+  #flightState {top:calc(3% + 39px);font-size:12px}
+  .flight-tips {font-size:11px;margin-bottom:7px}
+}
+@media(max-width:560px) {
+  #flightCamera {top:calc(3% + 39px)}
+  #flightState {top:calc(3% + 83px)}
+  .flight-keys {gap:3px}
+  #instruments button {padding:0 6px}
+}
+@media(max-height:400px) {.flight-tips {display:none}}
+
+#ridgePanel {position:absolute;inset:0;font-weight:600}
+#ridgeCard,#ridgeRun {position:absolute;left:50%;transform:translateX(-50%);background:#061b31df;border:1px solid #d3f3ff52;border-radius:10px}
+#ridgeCard {width:min(392px,90vw);top:48%;transform:translate(-50%,-50%);padding:24px;box-shadow:0 12px 42px #051b3544}
+#ridgeCard small {color:var(--ice);font:700 14px monospace}
+#ridgeCard h2 {margin:8px 0 10px;font-size:28px}
+#ridgeCard p {line-height:1.65;font-weight:400;margin:8px 0}
+#instruments #ridgePlay {background:#7cffe9;color:#06213a;margin-top:18px;width:100%;font-size:15px}
+#instruments #ridgePlay:hover {background:white}
+#ridgeRun {width:min(340px,42vw);top:3%;font:600 13px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:9px 13px}
+.ridge-meta {display:flex;justify-content:space-between}
+#ridgeProgress {color:var(--ice);font-weight:700}
+.ridge-line {height:3px;background:#cbecff50;margin:6px 0}
+#ridgeBar {height:100%;background:var(--ice);transform-origin:left}
+#ridgeFlash {color:var(--ice)}
+#ridgeResult {white-space:pre-line}
+#ridgeBend {color:#ffcc80}
+#ridgeBend:empty,#ridgeFlash:empty {display:none}
+#ridgeRun.fault #ridgeFlash {color:#ffb284}
+#ridgeArrow {--arrow-top:calc(3% + 143px);position:absolute;color:#ffbd65;font-size:32px;line-height:1;filter:drop-shadow(0 0 2px #071729)}
+#instruments:has(#ridgeRun:not([hidden])) #flightState {top:calc(3% + 85px)}
+#instruments:has(#ridgeCard:not([hidden])) :is(#flightPause,#flightRestart,#flightCamera,.flight-bottom,#flightState) {display:none}
+@media(max-width:880px) {
+  #ridgeArrow {--arrow-top:calc(3% + 165px)}
+  #ridgeRun {width:min(330px,92vw);top:calc(3% + 42px);padding:5px 10px;font-size:12px}
+  #instruments:has(#ridgeRun:not([hidden])) #flightState {top:calc(3% + 107px)}
+}
+@media(max-width:620px) {
+  #instruments:has(#ridgeRun:not([hidden])) :is(#flightCamera) {top:auto;bottom:calc(4% + 65px)}
+  #ridgeCard {padding:18px}
+}
+@media(max-height:480px) {
+  #instruments:has(#ridgeRun:not([hidden])) #flightState:not(.danger) {left:3%;top:calc(3% + 43px);transform:none;font-size:11px}
+  #ridgeArrow {--arrow-top:calc(3% + 127px);font-size:25px}
+  #instruments:has(#flightState.danger) #ridgeArrow {--arrow-top:calc(3% + 155px)}
+  #ridgeCard {top:50%;padding:14px 18px;font-size:12px}
+  #ridgeCard h2 {font-size:20px;margin:4px 0}
+  #instruments #ridgePlay {margin-top:8px;height:30px}
+}

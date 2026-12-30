@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>天际线 SKYLINE · 马特洪峰</title>
 <link rel="stylesheet" href="scene.css">
+<link rel="stylesheet" href="ridge.css">
 </head>
 <body>
 <canvas aria-label="拖动环绕 F-22，滚轮缩放，双击复位"></canvas>
@@ -13,13 +14,15 @@
   <div class="brand"><svg viewBox="0 0 38 28"><path d="M0 22 19 1l19 21-19-11zM9 25l10-10 10 10-10-5z"/></svg>SKYLINE</div>
   <div class="tools">
     <output id="fps" title="最近一次连续渲染的帧率"></output>
-    <button id="fly" title="切换飞行模式 (Enter)">开始飞行</button>
+    <a id="guide" href="guide.html" target="_blank" rel="noopener" title="动作手册（新窗口）" aria-label="动作手册（新窗口）"><span>动作手册</span></a>
+    <button id="freeFly">自由飞行</button>
+    <button id="fly" title="雪脊回旋 (Enter)">雪脊回旋</button>
     <button id="full" title="全屏" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
   </div>
 </header>
 <footer id="preview">
   <section>
-    <div class="place"><i></i><select id="map" aria-label="切换飞行地图">
+    <div class="place"><i></i><select id="map" aria-label="切换预览地点">
       <option value="matterhorn">MATTERHORN / CH · IT</option>
       <option value="placemoulin">PLACE MOULIN / IT</option>
       <option value="lauterbrunnen">LAUTERBRUNNEN / CH</option>
@@ -39,21 +42,54 @@
 </footer>
 <div id="hud" hidden>
   <div id="readings">
-    <span>空速 <b id="speed"></b> KT</span><span>航向 <b id="heading"></b>°</span>
+    <span>空速 <b id="speed"></b> KT<small id="flightTrend"></small></span><span>航向 <b id="heading"></b>°</span>
     <span>海拔 <b id="alt"></b> M</span><span>离地 <b id="agl"></b> M</span>
   </div>
-  <div id="notice"></div>
-  <footer>
-    <div class="help">方向键 / WASD / 拖动操纵<br>Shift 加力 · R 桶滚 · 空格切换视角</div>
-    <nav aria-label="飞行控制">
-      <button data-cam="0">追尾</button><button data-cam="1">座舱</button><button data-cam="2">俯视</button>
-      <em></em>
-      <button id="boost" title="按住加力 (Shift)">加力</button>
-      <button id="roll" title="桶滚 (R)">桶滚</button>
-      <button id="pause" title="暂停或继续 (P)">暂停</button>
-    </nav>
-    <div class="help">P 暂停 · Enter 返回预览<br><a href="credits.html" target="_blank" rel="noopener">©swisstopo · 素材来源 ↗</a></div>
-  </footer>
+  <div id="instruments">
+    <div class="flight-top">
+      <strong id="flightMode">雪脊回旋</strong>
+      <button id="flightRestart">重飞 R</button><button id="flightPause">暂停 P</button>
+    </div>
+    <div id="flightState" role="status"></div>
+    <div id="flightMarker" hidden></div>
+    <div id="flightGauge">
+      <svg viewBox="-51 -51 102 102" fill="none" aria-label="拉杆方向">
+        <circle r="44" stroke="#fff8" stroke-dasharray="1 4.76"/>
+        <path d="M-49 0h11M49 0H38M0 49V38M0-49v11" stroke="white" stroke-width="2"/>
+        <g id="flightPull" stroke="currentColor" stroke-width="3">
+          <path d="M-32 0h21l6 5H5l6-5h21M0 2v-30m-7 7 7-7 7 7"/>
+        </g>
+      </svg>
+      <div id="flightBank"></div><small id="flightPitch"></small>
+    </div>
+    <div class="flight-bottom">
+      <div class="flight-tips" id="flightTips"></div>
+      <div class="flight-keys">
+        <button data-flight="left">Q 左滚</button><button data-flight="right">E 右滚</button>
+        <button data-flight="level">F 改平</button><button data-flight="brake">B 减速</button>
+        <button data-flight="boost">Shift 加力</button>
+      </div>
+    </div>
+    <button id="flightCamera" title="切换追尾、座舱与航迹视角">切换视角 · 空格</button>
+    <div id="ridgePanel" hidden>
+      <div id="ridgeRun" hidden>
+        <div class="ridge-meta"><b id="ridgeProgress"></b><span id="ridgeClock"></span></div>
+        <div class="ridge-line"><div id="ridgeBar"></div></div>
+        <div class="ridge-meta"><span id="ridgeTarget"></span><span id="ridgeBend"></span><span id="ridgeFlash"></span></div>
+      </div>
+      <div id="ridgeArrow" hidden>➤</div>
+      <div id="ridgeCard" hidden>
+        <small id="ridgeLength"></small>
+        <h2 id="ridgeTitle"></h2>
+        <div id="ridgeIntro">
+          <p>自由驾驶，沿河谷绕过马特洪峰，再完成两次垂直折返。把白点送进虚线圈，金色箭头预告出环后的转向。</p>
+          <p>穿环 +100，正中再加 50。彩色环按姿态加分，漏环罚 2 秒后重试。按住 Shift 可以全程加力。</p>
+        </div>
+        <p id="ridgeResult" hidden></p>
+        <button id="ridgePlay">开始飞行　Enter</button>
+      </div>
+    </div>
+  </div>
 </div>
 <div id="loading" role="status">正在加载阿尔卑斯山谷…</div>
 <script type="module" src="bundle.js"></script>

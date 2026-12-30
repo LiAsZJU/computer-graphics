@@ -1,107 +1,6 @@
 import * as T from 'three';
 
-const { clamp, RAD2DEG: DEG, lerp, euclideanModulo: mod } = T.MathUtils;
-
-export function beginRoll(plane, direction) {
-  if (plane.roll >= 0) return;
-  plane.roll = plane.rollT = 0;
-  plane.rollDir = direction;
-}
-
-function rollAngle(plane) {
-  return plane.roll >= 0 ? plane.rollT * (2 * Math.PI) * plane.rollDir : 0;
-}
-
-function axis(value) {
-  const magnitude = clamp((Math.abs(value) - .08) / .92, 0, 1);
-  return Math.sign(value) * magnitude;
-}
-
-function updateRollAndThrottle(plane, dt, boost) {
-  if (plane.roll >= 0) {
-    plane.rollT += dt * .95;
-    plane.roll = plane.rollT;
-    if (plane.rollT >= 1) { plane.roll = -1; plane.rollT = 0; }
-  }
-  plane.boost = lerp(plane.boost, boost ? 1 : 0, 1 - .001 ** dt);
-  plane.speed = lerp(plane.speed, 165 + plane.boost * 105, 1 - .05 ** dt);
-}
-
-export function launch(matterhorn = false, lakeside = false) {
-  const hdg = lakeside ? .89 : Math.PI + (matterhorn ? .79 : .095);
-  return {
-    x: lakeside ? -13060 : matterhorn ? 4550 : 240,
-    z: lakeside ? 9500 : matterhorn ? -3200 : -2750,
-    alt: lakeside ? 2080 : matterhorn ? 3450 : 1450,
-    range: matterhorn ? 44000 : 7600,
-    hdg, bank: 0, bankRate: 0, pitch: 0, pitchRate: 0, roll: -1,
-    speed: 165, boost: 0, kts: 430, climb: 0, returning: false,
-    yaw: hdg, tilt: 0, view: 0, paused: false,
-    aileron: 0, flap: 0, tailPitch: 0, rudder: 0
-  };
-}
-
-// Exact critically damped response. Keep angular velocity through stick reversals.
-function steer(angle, rate, input, limit, frequency, dt) {
-  const stick = axis(input);
-  const target = limit * stick * (.65 + .35*stick*stick);
-  const error = angle - target;
-  const impulse = (rate + frequency*error) * dt;
-  const decay = Math.exp(-frequency*dt);
-  return [target + (error+impulse)*decay, (rate-frequency*impulse)*decay];
-}
-
-export function advance(p, dt, horizontal, vertical, boost, elevation) {
-  // Bank back towards the valley before the edge of the finite survey.
-  if (Math.hypot(p.x, p.z) > p.range) p.returning = true;
-  if (p.returning) {
-    const error = Math.atan2(-p.x, p.z) - p.hdg;
-    const angle = Math.atan2(Math.sin(error), Math.cos(error));
-    horizontal = clamp(angle * 2, -1, 1);
-    if (Math.abs(angle) < .14) p.returning = false;
-  }
-  const ktsBefore = p.kts;
-  [p.bank, p.bankRate] = steer(p.bank, p.bankRate, horizontal, .56, 5.3, dt);
-  [p.pitch, p.pitchRate] = steer(p.pitch, p.pitchRate, -vertical, .26, 6.25, dt);
-  updateRollAndThrottle(p, dt, boost);
-  p.kts = 430 + (p.speed - 165) * 330 / 105;
-  const speed = p.kts * .514444;
-  p.hdg += Math.tan(p.bank) * .83 * dt * (430 / p.kts);
-  const dx = Math.sin(p.hdg), dz = -Math.cos(p.hdg);
-  const travel = speed * Math.cos(p.pitch) * dt;
-  p.x += dx * travel;
-  p.z += dz * travel;
-
-  // Look ahead along the flight path. No mesh raycasts or GPU readback.
-  const ground = elevation(p.x, p.z);
-  let minimum = (ground + 65 - p.alt) / .5;
-  for (let d = 20; d <= speed * 3.5; d += 20) {
-    const ridge = elevation(p.x + dx*d, p.z + dz*d);
-    minimum = Math.max(minimum, (ridge + 75 - p.alt) / Math.max(.25, d/speed));
-  }
-  const requested = speed * Math.sin(p.pitch) - (p.roll >= 0 ? 13 : 0);
-  p.assist = minimum > requested + 1;
-  p.climb = lerp(p.climb, Math.max(requested, minimum), 1 - Math.exp(-7*dt));
-  const floor = Math.max(ground, elevation(p.x - dx*32, p.z - dz*32),
-    elevation(p.x + dx*10, p.z + dz*10)) + 30;
-  p.alt = clamp(p.alt + p.climb * dt, floor, 6000);
-  p.agl = p.alt - ground;
-  const pitchTarget = clamp(Math.atan2(p.climb, speed), -.36, .65);
-  p.tilt = lerp(p.tilt, pitchTarget, 1 - Math.exp(-8*dt));
-  p.yaw = lerp(p.yaw, p.hdg, 1 - Math.exp(-8*dt));
-  p.heading = Math.round(mod(p.hdg * DEG, 360)) % 360;
-
-  // Visual control mixing in degrees. Trim settles as the airspeed stabilizes.
-  const response = 1 - Math.exp(-10*dt);
-  const acceleration = dt ? (p.kts-ktsBefore)/dt : 0;
-  const trim = -.0035*acceleration - .0015*(p.kts-430);
-  const pitch = (pitchTarget-p.tilt)*85 + 8*p.tilt + 3*p.bank*p.bank;
-  const roll = p.roll >= 0 ? 24*p.rollDir : (p.bankRate*6.5 + 2*p.bank)*430/p.kts;
-  p.aileron = lerp(p.aileron, clamp(roll,-24,24), response);
-  p.flap = lerp(p.flap, clamp(.48*pitch + 3*p.bank*p.bank,-3,8), response);
-  p.tailPitch = lerp(p.tailPitch, clamp(.8*pitch+trim,-12,12), response);
-  p.rudder = lerp(p.rudder, clamp(p.bankRate*3 + 8*p.bank*430/p.kts,-14,14), response);
-}
+const { clamp, RAD2DEG: DEG } = T.MathUtils;
 
 export function controlSurfaces(jet) {
   // Each swept hinge is stored in the model's local coordinates.
@@ -126,22 +25,6 @@ export function controlSurfaces(jet) {
     rudderL(rudder);
     rudderR(rudder);
   };
-}
-
-export function follow(p, jet, camera) {
-  jet.position.set(p.x, p.alt, p.z);
-  jet.rotation.set(p.tilt, -p.hdg, -p.bank - rollAngle(p), 'YXZ');
-  if (p.view === 1) {
-    camera.position.set(0, 1.19, -5.94).applyQuaternion(jet.quaternion).add(jet.position);
-    camera.quaternion.copy(jet.quaternion);
-  } else if (p.view === 2) {
-    camera.rotation.set(-Math.PI/2, -p.yaw, 0, 'YXZ');
-    camera.position.copy(jet.position);
-    camera.position.y += 65;
-  } else {
-    camera.rotation.set(p.tilt - .105, -p.yaw, -p.bank * .16, 'YXZ');
-    camera.position.set(0, 2.7, 27 + p.boost * 3).applyQuaternion(camera.quaternion).add(jet.position);
-  }
 }
 
 // One local volume for both exhausts. Only the area behind the jet is refracted.

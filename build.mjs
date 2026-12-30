@@ -10,7 +10,7 @@ await build({
   outfile: 'dist/bundle.js'
 });
 
-for (const path of ['index.html', 'scene.css', 'credits.html', 'assets']) {
+for (const path of ['index.html', 'scene.css', 'ridge.css', 'credits.html', 'guide.html', 'guide.css', 'assets']) {
   await cp('preview/' + path, 'dist/' + path, { recursive: true });
 }
 await cp('node_modules/three/LICENSE', 'dist/three-LICENSE.txt');

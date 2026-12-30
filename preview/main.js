@@ -1,9 +1,13 @@
-import { advance, beginRoll, burners, follow, launch, controlSurfaces } from './flight.js';
+import { burners, controlSurfaces } from './flight.js';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { landscape, forest } from './terrain.js';
+import { advanceFlight, launchFree, levelFlight } from './ridge/flight.js';
+import { flightView } from './ridge/view.js';
+import { newRidge, advanceRidge } from './ridge/race.js';
+import { ridgeView } from './ridge/ridge-view.js';
 
 const $ = selector => document.querySelector(selector);
 async function preview() {
@@ -117,7 +121,7 @@ async function preview() {
       frames = 1; start = now;
     }
     const seconds = Math.min(dt/1000,.05);
-    if (plane) fly(seconds, now);
+    if (plane) fly(dt/1000);
     else if (controls.update(seconds) || controls.autoRotate) schedule();
     updateDetail(camera.position, now * .001);
     updateForest?.(camera.position);
@@ -164,138 +168,186 @@ async function preview() {
   const updateBurners = burners(jet);
   const updateSurfaces = controlSurfaces(jet);
   const keys = new Set();
-  const cams = document.querySelectorAll('[data-cam]');
-  let plane, stick, thrust = false, hudTime = 0;
+  const heldActions = new Set();
+  const airspace = flightView(scene,elevation);
+  const ridgeDisplay = ridgeView(scene);
+  let plane = null, ridge = null, stick = null;
+  ridgeDisplay.reset(null);
+  airspace.reset(null);
 
-  function clearInput() {
-    keys.clear();
+  function clearInput(keepBoost = false) {
+    for (const key of keys) {
+      if (!keepBoost || !key.startsWith('Shift')) keys.delete(key);
+    }
+    for (const action of heldActions) {
+      if (!keepBoost || action !== 'boost') heldActions.delete(action);
+    }
     stick = null;
-    thrust = false;
   }
-  function toggleFlight() {
-    clearInput();
+
+  const canPilot = () => plane && !plane.stop && (!ridge || ridge.phase === 'running');
+  const modeName = () => ridge ? '雪脊回旋' : '自由飞行';
+  function setFlight(mode) {
+    if (mode === 'ridge' && (!matterhorn || lakeside)) {
+      location.href = location.pathname + '?mode=ridge';
+      return;
+    }
+    const enabled = mode !== 'preview';
+    clearInput(enabled);
     spin(false);
-    plane = plane ? null : launch(matterhorn, lakeside);
-    controls.enabled = !plane;
-    document.body.classList.toggle('flying', !!plane);
-    $('#preview').hidden = !!plane;
-    $('#hud').hidden = !plane;
-    $('#fly').textContent = plane ? '返回预览' : '开始飞行';
-    $('#fly').blur();
-    canvas.setAttribute('aria-label', plane ? '拖动操纵战机，点击桶滚' : '拖动环绕 F-22，滚轮缩放，双击复位');
-    if (plane) {
-      hudTime = 0;
-      $('#pause').textContent = '暂停';
-      changeCamera(0);
-    } else {
+    ridge = mode === 'ridge' ? newRidge(elevation) : null;
+    plane = mode === 'free' ? launchFree(elevation,$('#map').value) : ridge?.plane ?? null;
+    airspace.reset(plane);
+    ridgeDisplay.reset(ridge);
+    controls.enabled = !enabled;
+    document.body.classList.toggle('flying',enabled);
+    $('#preview').hidden = enabled;
+    $('#hud').hidden = !enabled;
+    $('#freeFly').hidden = enabled;
+    $('#fly').textContent = enabled ? '返回预览' : '雪脊回旋';
+    $('#fly').title = enabled ? '返回预览 (Esc)' : '雪脊回旋 (Enter)';
+    document.activeElement?.blur();
+    canvas.setAttribute('aria-label',enabled ? modeName()+'，拖动操纵，Q 或 E 滚转，F 改平' : '拖动环绕 F-22，滚轮缩放，双击复位');
+    if (!enabled) {
       updateSurfaces();
-      updateBurners(null, 0);
+      updateBurners(null,0);
       jet.position.copy(controls.target);
-      jet.rotation.set(0, previewYaw, .30, 'YXZ');
+      jet.rotation.set(0,previewYaw,.30,'YXZ');
       positionSun(jet.position);
       renderer.shadowMap.needsUpdate = true;
       view(0);
-      resize();
     }
-  }
-  function changeCamera(i) {
-    plane.view = i;
-    cams.forEach((button,j)=>button.classList.toggle('on',j===i));
+    last = performance.now();
     resize();
   }
-  function pause() {
-    clearInput();
-    plane.paused = !plane.paused;
-    $('#pause').textContent = plane.paused ? '继续' : '暂停';
-    hudTime = 0;
+  function startRidge() {
+    if (ridge.phase !== 'ready') setFlight('ridge');
+    ridge.phase = 'running';
+    last = performance.now();
     schedule();
   }
-  function roll() {
-    if (!plane.paused) beginRoll(plane, plane.bank < 0 ? -1 : 1);
+  function restart() {
+    if (ridge) startRidge();
+    else setFlight('free');
   }
-  function fly(dt, now) {
-    if (!plane.paused) {
-      const down = (a,b) => Number(keys.has(a) || keys.has(b));
-      const x = down('ArrowRight','KeyD') - down('ArrowLeft','KeyA');
-      const y = down('ArrowDown','KeyS') - down('ArrowUp','KeyW');
-      advance(plane, dt, x || stick?.x || 0, y || stick?.y || 0,
-        thrust || down('ShiftLeft','ShiftRight') || (stick?.mouse && now-stick.start > 240), elevation);
-      updateSurfaces(plane);
-      schedule();
+  function pause() {
+    if (!canPilot()) return;
+    clearInput(true);
+    plane.paused = !plane.paused;
+    last = performance.now();
+    schedule();
+  }
+  function changeCamera() {
+    stick = null;
+    plane.view = (plane.view+1)%3;
+    resize();
+  }
+
+  function fly(delta) {
+    const down = (a,b) => Number(keys.has(a) || keys.has(b));
+    const input = {
+      x: down('ArrowRight','KeyD')-down('ArrowLeft','KeyA') || stick?.x || 0,
+      y: down('ArrowUp','KeyW')-down('ArrowDown','KeyS') || -(stick?.y || 0),
+      boost: !!down('ShiftLeft','ShiftRight') || heldActions.has('boost'),
+      brake: keys.has('KeyB') || heldActions.has('brake'),
+      roll: Number(keys.has('KeyE') || heldActions.has('right')) - Number(keys.has('KeyQ') || heldActions.has('left'))
+    };
+    const dt = plane.paused ? 0 : Math.max(0,Math.min(delta,.1));
+    if (ridge) {
+      const phase = ridge.phase;
+      advanceRidge(ridge,dt,input,elevation,airspace.record);
+      if (phase !== ridge.phase) {
+        clearInput(true);
+        if (phase === 'retry') airspace.reset(plane);
+      }
+    } else {
+      advanceFlight(plane,dt,input,elevation,airspace.record);
     }
-    follow(plane, jet, camera);
+    updateSurfaces(plane);
+    airspace.draw(plane,jet,camera,input,modeName());
+    if (ridge) ridgeDisplay.draw(ridge,camera);
     positionSun(jet.position);
     renderer.shadowMap.needsUpdate = true;
-    updateBurners(plane, plane.paused ? 0 : dt);
-    if (now >= hudTime) {
-      hudTime = now + 80;
-      $('#speed').textContent = Math.round(plane.kts);
-      $('#heading').textContent = String(plane.heading).padStart(3,'0');
-      $('#alt').textContent = Math.round(plane.alt);
-      $('#agl').textContent = Math.round(plane.agl);
-      $('#boost').classList.toggle('on', plane.boost > .06);
-      $('#notice').textContent = plane.paused ? '飞行暂停' : plane.returning ? '接近边界 · 自动回转'
-        : plane.assist ? '地形避让' : plane.boost > .5 ? '加力开启' : '';
-    }
+    updateBurners(plane,dt);
+    if ((canPilot() || ridge?.phase === 'retry') && !plane.paused) schedule();
   }
-  $('#fly').onclick = toggleFlight;
-  $('#pause').onclick = pause;
-  $('#roll').onclick = roll;
-  cams.forEach((button,i)=>button.onclick=()=>changeCamera(i));
-  $('#boost').onpointerdown = e => {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    thrust = true;
-  };
-  $('#boost').onlostpointercapture = () => thrust = false;
 
+  $('#fly').onclick = () => setFlight(plane ? 'preview' : 'ridge');
+  $('#freeFly').onclick = () => setFlight('free');
+  $('#guide').onclick = () => {
+    if (plane && !plane.paused) pause();
+  };
+  $('#ridgePlay').onclick = startRidge;
+  $('#flightRestart').onclick = restart;
+  $('#flightPause').onclick = pause;
+  $('#flightCamera').onclick = changeCamera;
+  for (const button of document.querySelectorAll('[data-flight]')) {
+    const action = button.dataset.flight;
+    button.onpointerdown = e => {
+      if (!canPilot() || plane.paused) return;
+      if (action === 'level') return levelFlight(plane);
+      button.setPointerCapture(e.pointerId);
+      heldActions.add(action);
+    };
+    button.onlostpointercapture = () => heldActions.delete(action);
+  }
   canvas.addEventListener('pointerdown', e => {
-    if (!plane || plane.paused || e.button !== 0) return;
+    if (!plane || (ridge && ridge.phase !== 'running') || e.button !== 0) return;
+    if ((plane.paused || plane.stop) && plane.view !== 2) return;
     canvas.setPointerCapture(e.pointerId);
-    stick = { id:e.pointerId, mouse:e.pointerType==='mouse', start:performance.now(),
-      left:e.clientX, top:e.clientY, x:0, y:0 };
+    stick = {id:e.pointerId, left:e.clientX, top:e.clientY, x:0, y:0};
   });
   canvas.addEventListener('pointermove', e => {
     if (stick?.id !== e.pointerId) return;
+    if (plane.view === 2) {
+      airspace.orbit((stick.left-e.clientX)*5/innerWidth,(e.clientY-stick.top)*3/innerHeight);
+      stick.left = e.clientX;
+      stick.top = e.clientY;
+      schedule();
+      return;
+    }
     const scale = Math.min(innerWidth,innerHeight)*.19;
     stick.x = (e.clientX-stick.left)/scale;
     stick.y = (e.clientY-stick.top)/scale;
-  });
-  canvas.addEventListener('pointerup', e => {
-    if (stick?.id !== e.pointerId) return;
-    if (performance.now()-stick.start < 240 && Math.hypot(stick.x,stick.y)<.1) roll();
-    stick = null;
   });
   canvas.addEventListener('lostpointercapture', e => {
     if (stick?.id === e.pointerId) stick = null;
   });
   window.addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.code==='Enter' && (plane || !(e.target instanceof HTMLButtonElement))) {
-      e.preventDefault();
-      if (!e.repeat) toggleFlight();
-      return;
-    }
     if (!plane) {
-      if (e.code==='KeyR') view(0);
+      if (e.repeat || e.target.closest('button,select,a')) return;
+      if (e.code === 'Enter') setFlight('ridge');
+      if (e.code === 'KeyR') view(0);
       return;
     }
-    if (e.code==='Space' || e.code.startsWith('Arrow')) e.preventDefault();
+    if (e.code.startsWith('Arrow') || ['Space','Enter','Escape'].includes(e.code)) e.preventDefault();
     if (e.repeat) return;
-    if (e.code==='KeyP') pause();
-    if (e.code==='KeyR') roll();
-    if (e.code==='Space') changeCamera((plane.view+1)%3);
-    if (!plane.paused) keys.add(e.code);
+    if (e.code === 'Escape' || (!ridge && e.code === 'Enter')) return setFlight('preview');
+    if (e.code === 'KeyR') return restart();
+    if (ridge && ridge.phase !== 'running') {
+      if (e.code.startsWith('Shift')) keys.add(e.code);
+      if (e.code === 'Enter' && ridge.phase !== 'retry') startRidge();
+      return;
+    }
+    if (e.code === 'Enter' || e.code === 'KeyP') return pause();
+    if (e.code === 'Space') return changeCamera();
+    if (plane.paused || plane.stop) return;
+    if (e.code === 'KeyF') levelFlight(plane);
+    keys.add(e.code);
   });
   window.addEventListener('keyup', e => keys.delete(e.code));
-  window.addEventListener('blur', clearInput);
+  window.addEventListener('blur', () => clearInput());
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && plane && !plane.paused) pause();
   });
 
   resize();
   view(0);
-  renderer.render(scene, camera);
+  renderer.render(scene,camera);
   $('#loading').hidden = true;
+  const mode = new URLSearchParams(location.search).get('mode');
+  if (mode === 'ridge' || mode === 'free') setFlight(mode);
 }
 preview().catch(e => {
   console.error(e);
